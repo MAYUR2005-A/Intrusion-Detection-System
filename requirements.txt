@@ -1,7 +1,13 @@
+<<<<<<< HEAD
 pandas
 scikit-learn
 fastapi
 uvicorn
 python-multipart
+=======
+fastapi
+uvicorn
+pandas
+>>>>>>> f4c74b44a464b242860bed44ebaab9dae4f564d6
 pytest
 httpx
