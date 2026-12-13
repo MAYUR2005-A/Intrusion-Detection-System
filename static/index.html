@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intrusion Detection System</title>
+<style>
+:root{--bg:#0b1020;--panel:#131a2e;--line:#243052;--text:#eaf0ff;--muted:#8f9bbd;--blue:#3987e5;--red:#ff5d6c;--green:#35d49a;--amber:#ffbe3d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;background:#0b1020ee;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;margin-right:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;animation:pulse 1.6s infinite}
+.off .dot{background:var(--amber);animation:none}@keyframes pulse{50%{opacity:.3}}
+nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:var(--panel);color:var(--text);box-shadow:inset 0 -2px var(--blue)}
+main{max-width:1150px;margin:auto;padding:24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));align-items:start}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.tile b{display:block;font-size:28px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;font:inherit;font-weight:600}
+.chip{background:none;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:5px 12px;cursor:pointer;font:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+form{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}label{color:var(--muted);font-size:13px;display:block}
+input,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+input[type=file]{width:auto}
+#verdict{text-align:center;padding:26px;border-radius:12px;border:2px dashed var(--line)}
+#verdict b{display:block;font-size:30px}#verdict.FLAGGED{border:2px solid var(--red);background:#ff5d6c1c}#verdict.PASSED{border:2px solid var(--green);background:#35d49a1a}#verdict.CHECK{border:2px solid var(--amber)}
+.scroll{max-height:420px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.badge{font-weight:700;font-size:13px;white-space:nowrap}.badge.FLAGGED{color:var(--red)}.badge.PASSED{color:var(--green)}.badge.CHECK{color:var(--amber)}
+.matrices{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.matrix{display:grid;grid-template-columns:110px 1fr 1fr;gap:2px;text-align:center}
+.matrix span{color:var(--muted);font-size:13px;align-self:center;padding:4px}
+.cell{border-radius:6px;padding:22px 4px;font-size:22px;font-weight:700}.cell small{display:block;font-size:12px;font-weight:400}
+.bar{display:grid;grid-template-columns:150px 1fr 50px;gap:10px;align-items:center;margin:8px 0}
+.bar i{display:block;height:14px;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px}
+.rule{border-left:3px solid var(--red);padding:8px 12px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}
+#alert{background:var(--red);color:#1a0306;font-weight:700;border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;justify-content:space-between;gap:12px}
+#error{color:var(--red)}a{color:#7ab0ff}pre{overflow:auto;font-size:12px}
+</style></head><body>
+<header>
+  <h1 id="status"><span class="dot"></span>Intrusion Detection System</h1>
+  <nav>
+    <button data-tab="live" class="on">Live monitor</button>
+    <button data-tab="file">Analyse file</button>
+    <button data-tab="model">Model performance</button>
+  </nav>
+  <button class="chip" id="sound">Alert sound: off</button>
+</header>
+<main>
+<div id="alert" hidden><span id="alerttext"></span><button class="chip" id="dismiss">Dismiss</button></div>
+
+<section id="live">
+  <div class="tiles" id="livetiles"></div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Check a session now</h2>
+      <div class="chips" id="presets"></div>
+      <form id="form">
+        <label>Failed logins<input name="failed_logins" type="number" min="0" required></label>
+        <label>Login attempts<input name="login_attempts" type="number" min="0" required></label>
+        <label>IP risk score (0 to 1)<input name="ip_reputation_score" type="number" min="0" max="1" step="0.01" required></label>
+        <label>Browser<select name="browser_type"><option>Chrome</option><option>Edge</option><option>Firefox</option><option>Safari</option><option>Unknown</option></select></label>
+        <label>Session duration (seconds)<input name="session_duration" type="number" min="0" step="any" required></label>
+        <label>Packet size (bytes)<input name="network_packet_size" type="number" min="0" required></label>
+        <label>Protocol<select name="protocol_type"><option>TCP</option><option>UDP</option><option>ICMP</option></select></label>
+        <label>Encryption<select name="encryption_used"><option>AES</option><option>DES</option><option>None</option></select></label>
+        <label>Unusual time?<select name="unusual_time_access"><option value="0">No</option><option value="1">Yes</option></select></label>
+        <label>&nbsp;<button class="btn" style="width:100%">Check session</button></label>
+      </form>
+    </div>
+    <div>
+      <div class="panel"><h2>Verdict</h2><div id="verdict" aria-live="polite"><b>Waiting</b><span class="muted">Pick an example or enter a session</span></div></div>
+      <div class="panel"><h2>What gets a session flagged</h2><div id="plain"></div></div>
+    </div>
+  </div>
+  <div class="panel"><h2>Live feed</h2><div class="scroll"><table><thead><tr><th>Time</th><th>PC</th><th>Session</th><th>Verdict</th><th>Reason</th></tr></thead><tbody id="feed"></tbody></table></div></div>
+</section>
+
+<section id="file" hidden>
+  <div class="panel"><h2>Check a CSV file</h2><input type="file" id="csv" accept=".csv"> <button class="btn" id="go">Analyse</button> <span id="error"></span></div>
+  <div id="result" hidden>
+    <div class="tiles" id="counts"></div>
+    <div class="grid">
+      <div class="panel"><h2>Why sessions were flagged</h2><div id="why"></div><p class="muted">A session can match more than one reason.</p></div>
+      <div class="panel" id="filematrix"><h2>Confusion matrix (this file)</h2><div class="matrices" id="cm2"></div></div>
+    </div>
+    <div class="panel"><h2>Results</h2><p class="muted" id="note"></p><p><a id="export">Download all results (CSV)</a></p>
+      <div class="scroll"><table><thead><tr><th>Session</th><th>Verdict</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+  </div>
+</section>
+
+<section id="model" hidden>
+  <div class="panel"><h2>Confusion matrix (unseen test rows)</h2><div class="matrices" id="cm1"></div></div>
+  <div class="tiles" id="scores"></div>
+  <details class="panel"><summary>Show the decision tree</summary><pre id="tree"></pre></details>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pct = v => v === null ? "n/a" : (v * 100).toFixed(1) + "%";
+function add(parent, tag, text = "", cls = "") {
+  const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e;
+}
+function tiles(id, list) {
+  $(id).replaceChildren();
+  for (const [label, value, color] of list) {
+    const c = add($(id), "div", "", "tile"), b = add(c, "b", value);
+    if (color) b.style.color = `var(--${color})`;
+    add(c, "span", label, "muted");
+  }
+}
+function fill(id, rows, keys) {
+  $(id).replaceChildren();
+  for (const r of rows) {
+    const tr = add($(id), "tr");
+    for (const k of keys) {
+      const td = add(tr, "td", k === "verdict" ? "" : r[k]);
+      if (k === "verdict") add(td, "span", r[k], "badge " + r[k]);
+    }
+  }
+}
+function matrix(id, m) {
+  const counts = [[m.passed_correctly, m.false_alarms], [m.missed, m.caught]];
+  $(id).replaceChildren();
+  for (const share of [false, true]) {
+    const box = add($(id), "div");
+    add(box, "p", share ? "Share of each actual class" : "Counts", "muted");
+    const g = add(box, "div", "", "matrix");
+    add(g, "span"); add(g, "span", "Predicted normal"); add(g, "span", "Predicted attack");
+    counts.forEach((row, i) => {
+      add(g, "span", i ? "Actual attack" : "Actual normal");
+      const total = row[0] + row[1];
+      row.forEach(n => {
+        const f = total ? n / total : 0;
+        const c = add(g, "div", share ? pct(total ? f : null) : n, "cell");
+        c.style.background = `rgba(57,135,229,${0.08 + 0.92 * f})`;
+        c.title = `${n} of ${total} sessions`;
+      });
+    });
+  }
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  for (const id of ["live", "file", "model"]) $(id).hidden = id !== b.dataset.tab;
+});
+
+const base = {failed_logins:0, login_attempts:2, ip_reputation_score:0.2, browser_type:"Chrome", session_duration:600,
+  network_packet_size:500, protocol_type:"TCP", encryption_used:"AES", unusual_time_access:"0"};
+const presets = {"Normal user":{}, "Password guessing":{failed_logins:4, login_attempts:5}, "Risky IP":{ip_reputation_score:0.85},
+  "Bot browser":{browser_type:"Unknown", login_attempts:5, failed_logins:1}, "Slow attacker":{failed_logins:2, login_attempts:3, unusual_time_access:"1"}};
+function load(values) { for (const [k, v] of Object.entries({...base, ...values})) $("form").elements[k].value = v; }
+for (const [name, values] of Object.entries(presets)) add($("presets"), "button", name, "chip").onclick = () => { load(values); $("form").requestSubmit(); };
+load({});
+
+function showVerdict(cls, title, text) {
+  $("verdict").className = cls; $("verdict").replaceChildren();
+  add($("verdict"), "b", title); add($("verdict"), "span", text);
+}
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData($("form")));
+  body.session_id = "MANUAL-" + new Date().toLocaleTimeString("en-GB"); body.pc_name = "Admin check";
+  const res = await fetch("/api/sessions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!res.ok) return showVerdict("CHECK", "Check the values", "The session was not accepted.");
+  const d = await res.json();
+  showVerdict(d.verdict, d.verdict === "FLAGGED" ? "⚠ FLAGGED" : d.verdict === "PASSED" ? "✓ PASSED" : "? CHECK", d.reason);
+  poll();
+};
+
+let audio = null, lastId = null;
+$("sound").onclick = () => {
+  if (audio) { audio.close(); audio = null; } else audio = new AudioContext();
+  $("sound").textContent = "Alert sound: " + (audio ? "on" : "off");
+};
+function beep() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + 0.35);
+}
+$("dismiss").onclick = () => $("alert").hidden = true;
+async function poll() {
+  let rows;
+  try { const r = await fetch("/api/sessions"); if (!r.ok) throw 0; rows = await r.json(); }
+  catch { $("status").className = "off"; return; }
+  $("status").className = "";
+  const bad = rows.filter(r => r.verdict === "FLAGGED");
+  tiles("livetiles", [["recent sessions (last 50)", rows.length], ["flagged", bad.length, "red"],
+    ["passed", rows.filter(r => r.verdict === "PASSED").length, "green"], ["last alert", bad.length ? bad[0].time.slice(11) : "none"]]);
+  fill("feed", rows, ["time", "pc_name", "session_id", "verdict", "reason"]);
+  const fresh = lastId === null ? [] : bad.filter(r => r.id > lastId);
+  lastId = rows.length ? Math.max(lastId ?? 0, rows[0].id) : (lastId ?? 0);
+  if (fresh.length) {
+    $("alerttext").textContent = `⚠ Suspicious session ${fresh[0].session_id} from ${fresh[0].pc_name}: ${fresh[0].reason}`;
+    $("alert").hidden = false; beep();
+  }
+}
+poll(); setInterval(poll, 2000);
+
+fetch("/api/model").then(r => r.json()).then(m => {
+  $("tree").textContent = m.rules;
+  for (const rule of m.plain_rules) add($("plain"), "div", rule.charAt(0).toUpperCase() + rule.slice(1), "rule");
+  matrix("cm1", m.test);
+  tiles("scores", [["precision: flags that were real attacks", pct(m.test.precision)],
+    ["recall: attacks that were caught", pct(m.test.recall)], ["accuracy: sessions judged correctly", pct(m.test.accuracy)]]);
+});
+
+$("go").onclick = async () => {
+  $("error").textContent = "";
+  if (!$("csv").files[0]) { $("error").textContent = "Choose a CSV file first."; return; }
+  const body = new FormData(); body.append("file", $("csv").files[0]);
+  const res = await fetch("/api/upload", {method: "POST", body});
+  const d = await res.json();
+  if (!res.ok) { $("error").textContent = d.detail; $("result").hidden = true; return; }
+  $("result").hidden = false;
+  tiles("counts", [["sessions", d.total], ["flagged", d.counts.FLAGGED, "red"], ["passed", d.counts.PASSED, "green"], ["need checking", d.counts.CHECK, "amber"]]);
+  const max = Math.max(1, ...Object.values(d.why));
+  $("why").replaceChildren();
+  for (const [name, n] of Object.entries(d.why)) {
+    const row = add($("why"), "div", "", "bar");
+    add(row, "span", name); const track = add(row, "div"); add(track, "i").style.width = (100 * n / max) + "%"; add(row, "span", n);
+  }
+  $("filematrix").hidden = !d.metrics;
+  if (d.metrics) matrix("cm2", d.metrics);
+  $("note").textContent = (d.metrics ? "" : "No attack_detected column, so there is no confusion matrix. ") +
+    (d.seen_in_training ? `Warning: ${d.seen_in_training} rows have IDs used in training, so scores are not a fair test. ` : "") +
+    (d.total > d.rows.length ? `Showing the first ${d.rows.length} rows, flagged first.` : "");
+  $("export").href = "/api/export/" + d.batch;
+  fill("rows", d.rows, ["session_id", "verdict", "reason"]);
+};
+</script></body></html>
