@@ -5,3 +5,8 @@ uvicorn
 python-multipart
 pytest
 httpx
+<<<<<<< HEAD
+=======
+numpy
+joblib
+>>>>>>> 873e095a9376fae1819405c0ba0cd56071f9c525
