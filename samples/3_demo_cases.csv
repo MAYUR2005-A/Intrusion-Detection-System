@@ -1,0 +1,8 @@
+session_id,network_packet_size,protocol_type,login_attempts,session_duration,encryption_used,ip_reputation_score,failed_logins,browser_type,unusual_time_access
+DEMO_normal,500,TCP,2,600,AES,0.2,0,Chrome,0
+DEMO_password_guessing,500,TCP,5,600,AES,0.2,4,Chrome,0
+DEMO_many_attempts,500,TCP,9,600,AES,0.2,1,Chrome,0
+DEMO_risky_ip,500,TCP,2,600,AES,0.85,0,Chrome,0
+DEMO_bot_browser,500,TCP,5,600,None,0.2,1,Unknown,0
+DEMO_slow_attacker,500,TCP,3,600,AES,0.2,2,Chrome,1
+DEMO_bad_data,500,TCP,abc,600,AES,0.2,0,Chrome,0
